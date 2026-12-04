@@ -307,7 +307,8 @@
   "use strict";
 
   /* ---------- CONFIG ---------- */
-  var MATERIAL_DAYS = { PLA:90, PETG:120, ABS:180, ASA:180, TPU:14 };
+  var MATERIAL_DAYS = { PLA:180, PETG:120, ABS:150, ASA:150, TPU:90 };
+  var SLOT_MULTIPLIER = { PLA:6, PETG:12, ABS:10, ASA:10, TPU:30 };
   var BRANDS = ["SnapMaker", "Elegoo", "Pochatok"];
   var CUSTOM = "__custom";
   var DAY_MS = 24*60*60*1000;
@@ -373,9 +374,21 @@
   }
   function fullDurationMs(material){ return (MATERIAL_DAYS[material]||90) * DAY_MS; }
 
-  // The drying timer always counts down — in a slot and in storage alike.
+  function getRateMultiplier(sp){
+    return sp.inAMS ? (SLOT_MULTIPLIER[sp.material] || 6) : 1;
+  }
+
+  function commitElapsed(sp){
+    var now = Date.now();
+    var elapsed = Math.max(0, now - sp.lastUpdate);
+    sp.remainingMs -= elapsed * getRateMultiplier(sp);
+    sp.lastUpdate = now;
+  }
+
+  // In storage (vacuum bag): 1x speed. In printer slot: accelerated by material multiplier.
   function getEffectiveRemaining(sp){
-    return sp.remainingMs - (Date.now() - sp.lastUpdate);
+    var elapsed = Math.max(0, Date.now() - sp.lastUpdate);
+    return sp.remainingMs - elapsed * getRateMultiplier(sp);
   }
 
   function remainingText(sp, long){
@@ -438,7 +451,7 @@
         '<div class="spool-flange-abs" style="right:2px;"></div>' +
         '<div class="info-block" style="background:' + col + '; color:' + txt + ';">' +
           (sp.silk ? '<div class="silk-shine"></div>' : '') +
-          (big ? '<div style="position:absolute; top:7px; right:9px; font-size:10px; font-weight:700; opacity:.7;">№' + (slotIndex + 1) + '</div>' : '') +
+          (big ? '<div style="position:absolute; top:7px; right:9px; font-size:10px; font-weight:700; opacity:.7;">№' + (slotIndex + 1) + ' · ×' + getRateMultiplier(sp) + '</div>' : '') +
           (sp.silk ? (big
             ? '<div style="position:absolute; bottom:6px; right:8px; font-size:15px; line-height:1;">✨</div>'
             : '<div style="position:absolute; top:5px; right:6px; font-size:12px; line-height:1;">✨</div>') : '') +
@@ -723,6 +736,7 @@
   function moveToStorage(id){
     var sp = spools.find(function(s){ return s.id === id; });
     if(!sp) return;
+    commitElapsed(sp);
     sp.inAMS = false;
     sp.amsSlot = null;
   }
@@ -731,6 +745,8 @@
     var occupant = spools.find(function(s){ return s.inAMS && s.amsSlot === slotIndex && s.id !== id; });
     if(occupant){ moveToStorage(occupant.id); }
     var sp = spools.find(function(s){ return s.id === id; });
+    if(!sp) return;
+    commitElapsed(sp);
     sp.inAMS = true;
     sp.amsSlot = slotIndex;
   }
@@ -760,8 +776,10 @@
     var wasInSlot = dragged.inAMS;
     var originSlot = dragged.amsSlot;
 
+    commitElapsed(dragged);
     if(occupant){
       if(wasInSlot && originSlot != null){
+        commitElapsed(occupant);
         occupant.amsSlot = originSlot;
       } else {
         moveToStorage(occupant.id);
