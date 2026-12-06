@@ -213,8 +213,12 @@
     <span class="w-5 text-center">📦</span><span id="ctxSlotLabel">Поместить в слот</span>
   </button>
   <div class="h-px bg-white/10"></div>
-  <button data-action="dry" class="w-full text-left px-4 py-3 text-sm flex items-center gap-3 active:bg-white/10">
-    <span class="w-5 text-center">☀️</span><span>Просушить</span>
+  <button data-action="dry" class="w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 active:bg-white/10">
+    <span class="w-5 text-center">☀️</span>
+    <div class="flex flex-col leading-tight">
+      <span>Просушить</span>
+      <span id="ctxDrySpec" class="text-[11px] font-medium mt-0.5" style="color:var(--sub)">50°×6ч</span>
+    </div>
   </button>
   <div class="h-px bg-white/10"></div>
   <button data-action="edit" class="w-full text-left px-4 py-3 text-sm flex items-center gap-3 active:bg-white/10">
@@ -309,6 +313,7 @@
   /* ---------- CONFIG ---------- */
   var MATERIAL_DAYS = { PLA:180, PETG:120, ABS:150, ASA:150, TPU:90 };
   var SLOT_MULTIPLIER = { PLA:6, PETG:12, ABS:10, ASA:10, TPU:30 };
+  var DRY_SPECS = { PLA:"50°×6ч", PETG:"65°×6ч", ABS:"80°×4ч", ASA:"80°×4ч", TPU:"55°×6ч" };
   var BRANDS = ["SnapMaker", "Elegoo", "Pochatok"];
   var CUSTOM = "__custom";
   var DAY_MS = 24*60*60*1000;
@@ -671,6 +676,7 @@
     var sp = spools.find(function(s){ return s.id === spoolId; });
     if(!sp) return;
     document.getElementById('ctxSlotLabel').textContent = sp.inAMS ? 'Убрать из слота' : 'Поместить в слот';
+    document.getElementById('ctxDrySpec').textContent = DRY_SPECS[sp.material] || '55°×6ч';
 
     menuOverlay.classList.remove('hidden');
     ctxMenu.classList.remove('hidden');
